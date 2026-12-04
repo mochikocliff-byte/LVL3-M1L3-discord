@@ -1,9 +1,9 @@
 import discord
 from discord.ext import commands
-from config import token  # Import the bot's token from configuration file
+from config import token
 
 intents = discord.Intents.default()
-intents.members = True  # Allows the bot to work with users and ban them
+intents.members = True
 intents.message_content = True
 
 bot = commands.Bot(command_prefix='!', intents=intents)
@@ -11,6 +11,37 @@ bot = commands.Bot(command_prefix='!', intents=intents)
 @bot.event
 async def on_ready():
     print(f'Logged in as {bot.user.name}')
+
+@bot.event
+async def on_member_join(member):
+    for channel in member.guild.text_channels:
+        await channel.send(f'Selamat datang, {member.mention}!')
+
+@bot.event
+async def on_message(message):
+    if message.author == bot.user:
+        return
+
+    if "https://" in message.content:
+        data_pengguna = (
+            f"Nama: {message.author} | "
+            f"ID: {message.author.id} | "
+            f"Server: {message.guild.name} | "
+            f"Isi Pesan: {message.content}\n"
+        )
+        
+        print("Data pelanggar disimpan:", data_pengguna)
+        with open("data_pelanggar.txt", "a", encoding="utf-8") as file:
+            file.write(data_pengguna)
+
+        try:
+            await message.channel.send(f"{message.author.mention} diblokir karena mengirim tautan!")
+            await message.author.ban(reason="Mengirim tautan (https://) di obrolan")
+            await message.delete()
+        except discord.Forbidden:
+            await message.channel.send("Bot tidak punya izin untuk memblokir pengguna ini.")
+
+    await bot.process_commands(message)
 
 @bot.command()
 async def start(ctx):
